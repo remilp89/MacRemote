@@ -46,6 +46,17 @@ struct ContentView: View {
         if client.hasToken(for: h) { client.connect(to: h, code: nil) } else { pinHost = h }
     }
 
+    /// Actions sur un Mac (appui long) : saisir, supprimer la clé, oublier.
+    @ViewBuilder private func hostMenu(_ h: RemoteClient.Host, manualAddr: String?) -> some View {
+        Button { pinHost = h } label: { Label("Saisir la clé d'appairage", systemImage: "key") }
+        Button { client.deleteKey(for: h) } label: { Label("Supprimer la clé d'appairage", systemImage: "lock.slash") }
+        Button(role: .destructive) {
+            client.deleteKey(for: h)
+            SharedStore.remove(name: h.name)
+            if let addr = manualAddr { manualJoined = manualList.filter { $0 != addr }.joined(separator: "\n") }
+        } label: { Label("Oublier ce Mac", systemImage: "trash") }
+    }
+
     private var hostList: some View {
         NavigationStack {
             List {
@@ -62,6 +73,7 @@ struct ContentView: View {
                                 if client.state == .connecting { ProgressView() }
                             }
                         }
+                        .contextMenu { hostMenu(h, manualAddr: nil) }
                     }
                 }
                 Section("Connexion directe (IP, Tailscale…)") {
@@ -73,6 +85,7 @@ struct ContentView: View {
                     ForEach(manualList, id: \.self) { addr in
                         if let h = RemoteClient.manualHost(addr) {
                             Button { open(h) } label: { HStack { Image(systemName: "network"); Text(addr); Spacer() } }
+                                .contextMenu { hostMenu(h, manualAddr: addr) }
                         }
                     }
                     .onDelete { idx in

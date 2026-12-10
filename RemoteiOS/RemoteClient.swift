@@ -136,6 +136,9 @@ final class RemoteClient: ObservableObject {
         state = .failed(msg)
     }
 
+    /// Supprime la clé d'appairage mémorisée pour ce Mac : le prochain accès demandera le code.
+    func deleteKey(for host: Host) { Keychain.delete("token.\(host.name)") }
+
     /// « Quitter » demandé par l'utilisateur.
     func userDisconnect() { userDisconnected = true; pending = nil; disconnect() }
 

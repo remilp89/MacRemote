@@ -26,6 +26,11 @@ enum SharedStore {
         if let d = try? JSONEncoder().encode(Array(list.prefix(5))) { defaults?.set(d, forKey: key) }
     }
 
+    static func remove(name: String) {
+        let list = recent().filter { $0.name != name }
+        if let d = try? JSONEncoder().encode(list) { defaults?.set(d, forKey: key) }
+    }
+
     static func connectURL(_ e: Entry) -> URL {
         var c = URLComponents()
         c.scheme = "macremote"; c.host = "connect"
