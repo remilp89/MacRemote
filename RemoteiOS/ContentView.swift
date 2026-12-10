@@ -19,7 +19,7 @@ struct ContentView: View {
             }
         }
         .onAppear { client.startBrowsing(); if autoConnect { client.autoConnectLast() } }
-        .onChange(of: scenePhase) { phase in if phase == .active && autoConnect { client.autoConnectLast() } }
+        .onChange(of: scenePhase) { _, phase in if phase == .active && autoConnect { client.autoConnectLast() } }
         .onOpenURL { url in if let e = SharedStore.entry(from: url) { client.openFromWidget(e) } }
         .alert("Code d'appairage", isPresented: Binding(get: { pinHost != nil }, set: { if !$0 { pinHost = nil } })) {
             TextField("XXXX-XXXX", text: $pin).textInputAutocapitalization(.characters).autocorrectionDisabled()
@@ -49,7 +49,7 @@ struct ContentView: View {
     /// Actions sur un Mac (appui long) : saisir, supprimer la clé, oublier.
     @ViewBuilder private func hostMenu(_ h: RemoteClient.Host, manualAddr: String?) -> some View {
         Button { pinHost = h } label: { Label("Saisir la clé d'appairage", systemImage: "key") }
-        Button { client.deleteKey(for: h) } label: { Label("Supprimer la clé d'appairage", systemImage: "lock.slash") }
+        Button { client.deleteKey(for: h); pinHost = h } label: { Label("Supprimer la clé d'appairage", systemImage: "lock.slash") }
         Button(role: .destructive) {
             client.deleteKey(for: h)
             SharedStore.remove(name: h.name)
@@ -60,7 +60,7 @@ struct ContentView: View {
     private var hostList: some View {
         NavigationStack {
             List {
-                Section("Macs détectés") {
+                Section {
                     if client.hosts.isEmpty {
                         HStack { ProgressView(); Text("Recherche en cours…").foregroundColor(.secondary) }
                     }
@@ -75,6 +75,10 @@ struct ContentView: View {
                         }
                         .contextMenu { hostMenu(h, manualAddr: nil) }
                     }
+                } header: {
+                    Text("Macs détectés")
+                } footer: {
+                    Text("Appui long sur un Mac pour saisir sa clé, la supprimer ou l'oublier.")
                 }
                 Section("Connexion directe (IP, Tailscale…)") {
                     HStack {
@@ -161,7 +165,7 @@ struct ControlView: View {
                             onChord: { t, f in client.send(.chord(text: t, flags: f)) })
                 .frame(width: 1, height: 1)
         )
-        .onChange(of: qualityRaw) { _ in if screenOn { client.setScreen(true, quality: quality) } }
+        .onChange(of: qualityRaw) { _, _ in if screenOn { client.setScreen(true, quality: quality) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result { client.sendFile(url) }
         }
